@@ -94,3 +94,10 @@ memory-bank
 
 # native_parser/docx CLI output (audit JSONL + image dir)
 /parse_output/
+
+# Local RAG experiment artifacts
+/query_reports/
+/生成输入/
+/fanwen.pdf
+/test.pdf
+/required_photo.md

@@ -525,6 +525,10 @@ Storage-facing tools read `.env` and environment variables exactly like the serv
 
 Drops and rebuilds every vector storage from its authoritative source (graph nodes/edges and the `text_chunks` KV store). The recovery path after a failed vector write, and after changing the embedding model or dimension. Also offers a read-only consistency check.
 
+**`ask_nuclear_docs.py`** — `lightrag-ask-nuclear-docs` — importable agent tool
+
+Queries an existing `nuclear_docs_2026` index without re-ingesting documents. Configure it with environment variables such as `NUCLEAR_WORKING_DIR`, `WORKING_DIR`, `WORKSPACE`, `LIGHTRAG_*_STORAGE`, `QUERY_LLM_MODEL`, and `EMBEDDING_*`; agent frameworks can register `lightrag.tools.ask_nuclear_docs`.
+
 **`clean_llm_query_cache.py`** — `lightrag-clean-llmqc` — [README_CLEAN_LLM_QUERY_CACHE.md](./lightrag/tools/README_CLEAN_LLM_QUERY_CACHE.md)
 
 Deletes query-mode LLM cache entries (`mix:*`, `hybrid:*`, `local:*`, `global:*`, `naive:*`) while preserving the expensive extraction cache.

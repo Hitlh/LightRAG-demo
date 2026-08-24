@@ -36,6 +36,7 @@ dependencies = [
     "pypinyin",
     "PyYAML>=6.0,<7.0",
     "python-dotenv",
+    "rich",
     "setuptools",
     "tenacity",
     # 0.7.0 adds o200k_base, required by the default gpt-4o-mini, and is the
@@ -180,6 +181,7 @@ lightrag-hash-password = "lightrag.tools.hash_password:main"
 lightrag-download-cache = "lightrag.tools.download_cache:main"
 lightrag-clean-llmqc = "lightrag.tools.clean_llm_query_cache:main"
 lightrag-rebuild-vdb = "lightrag.tools.rebuild_vdb:main"
+lightrag-ask-nuclear-docs = "lightrag.tools.ask_nuclear_docs:sync_main"
 
 [project.urls]
 Homepage = "https://github.com/HKUDS/LightRAG"

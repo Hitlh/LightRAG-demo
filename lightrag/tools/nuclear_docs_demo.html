@@ -1,0 +1,1670 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LightRAG Nuclear Docs Demo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08111c;
+      --panel: #101a28;
+      --panel-2: #0d1622;
+      --line: #223046;
+      --line-soft: #172131;
+      --text: #e6edf7;
+      --muted: #8ea0b8;
+      --accent: #57c7ff;
+      --accent-2: #88f0c6;
+      --warn: #f8c55f;
+      --danger: #ff7e8a;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(1200px 500px at 20% -10%, rgba(87, 199, 255, 0.10), transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, rgba(136, 240, 198, 0.08), transparent 50%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+    }
+
+    .topbar {
+      padding: 24px 28px 14px;
+      display: flex;
+      gap: 18px;
+      justify-content: space-between;
+      align-items: end;
+      border-bottom: 1px solid var(--line-soft);
+      background: rgba(8, 17, 28, 0.76);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .meta-line {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(16, 26, 40, 0.8);
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 28px;
+      border-bottom: 1px solid var(--line-soft);
+      background: rgba(8, 17, 28, 0.72);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 76px;
+      z-index: 19;
+    }
+
+    .tab {
+      min-width: 110px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--muted);
+      padding: 9px 13px;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: rgba(87, 199, 255, 0.14);
+      border-color: rgba(87, 199, 255, 0.55);
+      color: var(--text);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .shell {
+      padding: 22px 28px 28px;
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 380px minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(16, 26, 40, 0.97), rgba(12, 19, 31, 0.97));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      padding: 16px 16px 0;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .control-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input, select, textarea, button {
+      font: inherit;
+      color: inherit;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      border-radius: var(--radius-xs);
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(87, 199, 255, 0.85);
+      box-shadow: 0 0 0 3px rgba(87, 199, 255, 0.12);
+    }
+
+    .inline-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3da9ff, #63e6be);
+      color: #04111c;
+      font-weight: 700;
+    }
+
+    .btn-ghost {
+      background: var(--panel-2);
+      border-color: var(--line);
+      color: var(--text);
+    }
+
+    .btn-chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.02);
+      color: var(--text);
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .samples {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      display: grid;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .main {
+      display: grid;
+      gap: 18px;
+    }
+
+    .summary-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .stat .k {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat .v {
+      display: block;
+      margin-top: 8px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .section-title span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .results {
+      display: grid;
+      gap: 12px;
+    }
+
+    .chunk {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.02);
+      overflow: hidden;
+    }
+
+    .chunk-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .chunk-title {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .chunk-title strong {
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chunk-title small {
+      color: var(--muted);
+      font-family: var(--mono);
+      line-height: 1.4;
+      word-break: break-all;
+    }
+
+    .chunk-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pill.good { color: var(--accent-2); border-color: rgba(136, 240, 198, 0.35); }
+    .pill.warn { color: var(--warn); border-color: rgba(248, 197, 95, 0.35); }
+    .pill.blue { color: var(--accent); border-color: rgba(87, 199, 255, 0.35); }
+
+    .chunk-body {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .chunk-text {
+      white-space: pre-wrap;
+      line-height: 1.7;
+      color: #dbe5f3;
+      font-size: 13px;
+    }
+
+    .visual-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .visual {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #0a1320;
+      overflow: hidden;
+    }
+
+    .visual img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #08111c;
+    }
+
+    .visual .cap {
+      padding: 9px 10px;
+      border-top: 1px solid var(--line-soft);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+
+    .answer {
+      padding: 14px;
+      border: 1px solid rgba(87, 199, 255, 0.25);
+      border-radius: 12px;
+      background: rgba(87, 199, 255, 0.06);
+      white-space: pre-wrap;
+      line-height: 1.7;
+    }
+
+    .json-block {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #07111b;
+      overflow: auto;
+      max-height: 320px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #c6d6e9;
+    }
+
+    .empty {
+      padding: 24px 16px;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .error {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 126, 138, 0.35);
+      background: rgba(255, 126, 138, 0.08);
+      color: #ffd2d7;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+
+    .graph-shell {
+      padding: 22px 28px 28px;
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr) 320px;
+      gap: 18px;
+      align-items: start;
+      min-height: calc(100vh - 150px);
+    }
+
+    .graph-stage {
+      min-height: calc(100vh - 180px);
+      overflow: hidden;
+      position: sticky;
+      top: 130px;
+    }
+
+    .graph-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .graph-canvas-wrap {
+      position: relative;
+      height: calc(100vh - 244px);
+      min-height: 520px;
+      background:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+        #07111b;
+      background-size: 34px 34px;
+    }
+
+    #graphCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #graphCanvas.dragging { cursor: grabbing; }
+
+    .graph-overlay {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .label-list {
+      display: grid;
+      gap: 7px;
+      max-height: 300px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .label-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255,255,255,0.02);
+      padding: 8px 10px;
+      cursor: pointer;
+      color: var(--text);
+      text-align: left;
+    }
+
+    .label-item:hover {
+      border-color: rgba(87, 199, 255, 0.45);
+      background: rgba(87, 199, 255, 0.06);
+    }
+
+    .label-item small {
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .properties {
+      display: grid;
+      gap: 10px;
+      max-height: calc(100vh - 214px);
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .property-row {
+      display: grid;
+      gap: 5px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.02);
+    }
+
+    .property-row .name {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .property-row .value {
+      color: #dbe5f3;
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: -2px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 1080px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+      .graph-shell {
+        grid-template-columns: 1fr;
+      }
+      .graph-stage {
+        position: relative;
+        top: auto;
+      }
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        padding: 18px 16px 12px;
+        flex-direction: column;
+        align-items: start;
+      }
+      .tabs {
+        top: 128px;
+        padding: 10px 16px;
+        overflow-x: auto;
+      }
+      .shell {
+        padding: 16px;
+      }
+      .graph-shell {
+        padding: 16px;
+      }
+      .graph-canvas-wrap {
+        height: 520px;
+      }
+      .inline-row,
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+      .chunk-head {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>LightRAG Nuclear Docs Demo</h1>
+        <p>面向指定目录的检索演示，优先展示 chunks，并在命中多模态内容时回填原图。</p>
+      </div>
+      <div class="meta-line" id="metaLine">
+        <span class="badge" id="modeBadge">mode: -</span>
+        <span class="badge" id="dirBadge">working dir: -</span>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Demo views">
+      <button class="tab active" type="button" data-view="query">检索</button>
+      <button class="tab" type="button" data-view="graph">知识图谱</button>
+    </nav>
+
+    <div class="view active" id="queryView">
+    <div class="shell">
+      <aside class="panel">
+        <div class="panel-head">
+          <div class="section-title">Query <span>输入问题和检索参数</span></div>
+        </div>
+        <div class="panel-body control-grid">
+          <label>
+            问题
+            <textarea id="question" placeholder="例如：这个系统的图片有哪些？"></textarea>
+          </label>
+          <div class="inline-row">
+            <label>
+              模式
+              <select id="mode">
+                <option value="hybrid">hybrid</option>
+                <option value="mix">mix</option>
+                <option value="local">local</option>
+                <option value="global">global</option>
+                <option value="naive">naive</option>
+              </select>
+            </label>
+            <label>
+              top_k
+              <input id="top_k" type="number" min="1" step="1" value="60">
+            </label>
+          </div>
+          <div class="inline-row">
+            <label>
+              chunk_top_k
+              <input id="chunk_top_k" type="number" min="1" step="1" value="20">
+            </label>
+            <label>
+              max_items
+              <input id="max_items" type="number" min="1" step="1" value="8">
+            </label>
+          </div>
+          <label>
+            额外提示
+            <input id="priority_text" placeholder="可留空，用于强调某段原文">
+          </label>
+          <div class="button-row">
+            <button class="btn btn-primary" id="searchBtn" type="button">检索</button>
+            <button class="btn btn-ghost" id="clearBtn" type="button">清空</button>
+          </div>
+          <div class="button-row">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; color:var(--text);">
+              <input id="answer" type="checkbox" style="width:auto; margin:0;">
+              返回答案
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; margin:0; color:var(--text);">
+              <input id="write_report" type="checkbox" style="width:auto; margin:0;">
+              写 report
+            </label>
+          </div>
+          <div class="samples" id="samples">
+            <button class="btn btn-chip" type="button" data-q="凝结水精处理系统的图片">图片</button>
+            <button class="btn btn-chip" type="button" data-q="主给水流量控制系统的设计基准">设计基准</button>
+            <button class="btn btn-chip" type="button" data-q="循环水系统的测量仪表的要求">仪表要求</button>
+          </div>
+          <div class="status" id="status">
+            <div><strong>状态</strong> 等待查询</div>
+            <div id="statusDetail">加载配置中...</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="section-title">Summary <span>本次检索概览</span></div>
+          </div>
+          <div class="panel-body">
+            <div class="summary-grid" id="summaryGrid">
+              <div class="stat"><span class="k">Entities</span><span class="v" id="countEntities">-</span></div>
+              <div class="stat"><span class="k">Relations</span><span class="v" id="countRelations">-</span></div>
+              <div class="stat"><span class="k">Chunks</span><span class="v" id="countChunks">-</span></div>
+              <div class="stat"><span class="k">Visuals</span><span class="v" id="countVisuals">-</span></div>
+            </div>
+            <div style="height:12px"></div>
+            <div id="answerBox" class="answer" style="display:none;"></div>
+            <div id="errorBox" class="error" style="display:none;"></div>
+            <pre id="metadataBox" class="json-block" style="display:none;"></pre>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="section-title">Chunks <span>按相关性排序</span></div>
+          </div>
+          <div class="panel-body results" id="chunks"></div>
+        </section>
+      </main>
+    </div>
+    </div>
+
+    <div class="view" id="graphView">
+      <div class="graph-shell">
+        <aside class="panel">
+          <div class="panel-head">
+            <div class="section-title">Graph Query <span>实体标签和子图范围</span></div>
+          </div>
+          <div class="panel-body control-grid">
+            <label>
+              起始实体
+              <input id="graphLabel" placeholder="输入实体名，或使用 * 查看全图摘要" value="*">
+            </label>
+            <div class="inline-row">
+              <label>
+                max_depth
+                <input id="graphDepth" type="number" min="1" max="6" step="1" value="2">
+              </label>
+              <label>
+                max_nodes
+                <input id="graphMaxNodes" type="number" min="1" max="500" step="1" value="120">
+              </label>
+            </div>
+            <div class="button-row">
+              <button class="btn btn-primary" id="loadGraphBtn" type="button">加载图谱</button>
+              <button class="btn btn-ghost" id="resetGraphBtn" type="button">重置视图</button>
+            </div>
+            <label>
+              搜索实体
+              <input id="graphSearch" placeholder="例如：循环水系统">
+            </label>
+            <div class="button-row">
+              <button class="btn btn-ghost" id="searchLabelsBtn" type="button">搜索标签</button>
+              <button class="btn btn-ghost" id="popularLabelsBtn" type="button">热门标签</button>
+            </div>
+            <div class="status">
+              <div><strong>图谱状态</strong> <span id="graphStatus">等待加载</span></div>
+              <div id="graphStatusDetail">点击热门标签或输入实体加载子图。</div>
+            </div>
+            <div class="label-list" id="labelList"></div>
+          </div>
+        </aside>
+
+        <section class="panel graph-stage">
+          <div class="graph-toolbar">
+            <div class="section-title" style="margin:0;">Knowledge Graph <span id="graphCounts">0 nodes · 0 edges</span></div>
+            <div class="button-row">
+              <button class="btn btn-ghost" id="zoomInBtn" type="button">放大</button>
+              <button class="btn btn-ghost" id="zoomOutBtn" type="button">缩小</button>
+            </div>
+          </div>
+          <div class="graph-canvas-wrap">
+            <canvas id="graphCanvas"></canvas>
+            <div class="graph-overlay">
+              <span class="badge" id="graphHint">拖动画布，点击节点查看属性。</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-head">
+            <div class="section-title">Properties <span>节点 / 边详情</span></div>
+          </div>
+          <div class="panel-body">
+            <div class="properties" id="graphProperties">
+              <div class="empty">点击图中的节点或边查看属性。</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      question: document.getElementById('question'),
+      mode: document.getElementById('mode'),
+      topK: document.getElementById('top_k'),
+      chunkTopK: document.getElementById('chunk_top_k'),
+      maxItems: document.getElementById('max_items'),
+      priorityText: document.getElementById('priority_text'),
+      answer: document.getElementById('answer'),
+      writeReport: document.getElementById('write_report'),
+      searchBtn: document.getElementById('searchBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      statusDetail: document.getElementById('statusDetail'),
+      modeBadge: document.getElementById('modeBadge'),
+      dirBadge: document.getElementById('dirBadge'),
+      countEntities: document.getElementById('countEntities'),
+      countRelations: document.getElementById('countRelations'),
+      countChunks: document.getElementById('countChunks'),
+      countVisuals: document.getElementById('countVisuals'),
+      answerBox: document.getElementById('answerBox'),
+      errorBox: document.getElementById('errorBox'),
+      metadataBox: document.getElementById('metadataBox'),
+      chunks: document.getElementById('chunks'),
+      samples: document.getElementById('samples'),
+      tabs: Array.from(document.querySelectorAll('.tab')),
+      views: {
+        query: document.getElementById('queryView'),
+        graph: document.getElementById('graphView'),
+      },
+      graphLabel: document.getElementById('graphLabel'),
+      graphDepth: document.getElementById('graphDepth'),
+      graphMaxNodes: document.getElementById('graphMaxNodes'),
+      loadGraphBtn: document.getElementById('loadGraphBtn'),
+      resetGraphBtn: document.getElementById('resetGraphBtn'),
+      graphSearch: document.getElementById('graphSearch'),
+      searchLabelsBtn: document.getElementById('searchLabelsBtn'),
+      popularLabelsBtn: document.getElementById('popularLabelsBtn'),
+      graphStatus: document.getElementById('graphStatus'),
+      graphStatusDetail: document.getElementById('graphStatusDetail'),
+      labelList: document.getElementById('labelList'),
+      graphCounts: document.getElementById('graphCounts'),
+      graphProperties: document.getElementById('graphProperties'),
+      graphHint: document.getElementById('graphHint'),
+      graphCanvas: document.getElementById('graphCanvas'),
+      zoomInBtn: document.getElementById('zoomInBtn'),
+      zoomOutBtn: document.getElementById('zoomOutBtn'),
+    };
+
+    const state = {
+      config: null,
+      activeView: 'query',
+      queryResult: null,
+      graphResult: null,
+      graphLabels: [],
+      graphRenderQueued: false,
+      graphLayout: null,
+      graphSelection: null,
+      graphView: { scale: 1, tx: 0, ty: 0 },
+      graphDrag: null,
+      labelSearchTimer: null,
+    };
+
+    const graphCtx = els.graphCanvas.getContext('2d');
+
+    function esc(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function formatValue(value) {
+      if (value === null || value === undefined || value === '') return '-';
+      if (Array.isArray(value)) return value.map((item) => formatValue(item)).join(', ');
+      if (typeof value === 'object') return JSON.stringify(value, null, 2);
+      return String(value);
+    }
+
+    function setStatus(text, detail = '') {
+      els.statusDetail.textContent = detail || '';
+      els.searchBtn.innerHTML = text.includes('检索中')
+        ? '<span class="spinner"></span> 检索中'
+        : '检索';
+    }
+
+    function switchView(viewName) {
+      state.activeView = viewName;
+      els.tabs.forEach((tab) => {
+        tab.classList.toggle('active', tab.dataset.view === viewName);
+      });
+      Object.entries(els.views).forEach(([name, view]) => {
+        view.classList.toggle('active', name === viewName);
+      });
+      if (viewName === 'graph') {
+        queueGraphRender();
+      }
+    }
+
+    function setSummary(payload) {
+      const s = payload.summary || {};
+      els.countEntities.textContent = s.entities ?? 0;
+      els.countRelations.textContent = s.relationships ?? 0;
+      els.countChunks.textContent = s.chunks ?? 0;
+      els.countVisuals.textContent = s.visuals ?? 0;
+
+      if (payload.answer_text) {
+        els.answerBox.style.display = 'block';
+        els.answerBox.textContent = payload.answer_text;
+      } else {
+        els.answerBox.style.display = 'none';
+      }
+
+      els.metadataBox.style.display = 'block';
+      els.metadataBox.textContent = JSON.stringify(payload.metadata || {}, null, 2);
+    }
+
+    function renderChunks(chunks) {
+      if (!chunks || !chunks.length) {
+        els.chunks.innerHTML = '<div class="empty">没有返回 chunk。</div>';
+        return;
+      }
+
+      els.chunks.innerHTML = chunks.map((chunk) => {
+        const visuals = (chunk.visuals || []).map((visual) => {
+          const src = visual.url ? esc(visual.url) : '';
+          const caption = [
+            visual.kind || 'visual',
+            visual.id || '',
+            visual.format || '',
+            visual.available ? 'available' : 'missing',
+            visual.path || '',
+          ].filter(Boolean).join(' · ');
+          return `
+            <div class="visual">
+              ${src ? `<a href="${src}" target="_blank" rel="noreferrer"><img src="${src}" alt="${esc(caption)}"></a>` : '<div class="empty" style="margin:0;border-radius:0;">图片未找到</div>'}
+              <div class="cap">${esc(caption)}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="chunk">
+            <div class="chunk-head">
+              <div class="chunk-title">
+                <strong>Chunk ${chunk.rank ?? ''}</strong>
+                <small>${esc(chunk.file_path || '')}</small>
+              </div>
+              <div class="chunk-badges">
+                <span class="pill blue">${esc(chunk.source_kind || 'text')}</span>
+                ${chunk.score != null ? `<span class="pill good">score ${esc(chunk.score)}</span>` : ''}
+                ${chunk.tokens != null ? `<span class="pill">${esc(chunk.tokens)} tokens</span>` : ''}
+                ${chunk.visuals && chunk.visuals.length ? '<span class="pill warn">visual</span>' : ''}
+              </div>
+            </div>
+            <div class="chunk-body">
+              <div class="chunk-text">${esc(chunk.content || '')}</div>
+              ${visuals ? `<div class="visual-grid">${visuals}</div>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function loadConfig() {
+      const res = await fetch('/api/config');
+      if (!res.ok) throw new Error(`加载配置失败: ${res.status}`);
+      const cfg = await res.json();
+      state.config = cfg;
+      els.mode.value = cfg.mode || 'hybrid';
+      els.topK.value = cfg.top_k ?? 60;
+      els.chunkTopK.value = cfg.chunk_top_k ?? 20;
+      els.maxItems.value = cfg.max_items ?? 8;
+      els.answer.checked = Boolean(cfg.answer);
+      els.writeReport.checked = Boolean(cfg.write_report);
+      els.modeBadge.textContent = `mode: ${cfg.mode || '-'}`;
+      els.dirBadge.textContent = `working dir: ${cfg.working_dir || '-'}`;
+      els.statusDetail.textContent = `已加载：${cfg.working_dir || '-'}`;
+    }
+
+    async function runQuery() {
+      const question = els.question.value.trim();
+      if (!question) {
+        els.errorBox.style.display = 'block';
+        els.errorBox.textContent = '请输入问题。';
+        return;
+      }
+
+      els.errorBox.style.display = 'none';
+      setStatus('检索中');
+      els.chunks.innerHTML = '<div class="empty">检索中...</div>';
+
+      const body = {
+        question,
+        mode: els.mode.value,
+        top_k: Number(els.topK.value || 60),
+        chunk_top_k: Number(els.chunkTopK.value || 20),
+        max_items: Number(els.maxItems.value || 8),
+        answer: els.answer.checked,
+        write_report: els.writeReport.checked,
+        priority_text: els.priorityText.value.trim(),
+      };
+
+      try {
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload.error || `查询失败: ${res.status}`);
+        }
+        state.queryResult = payload;
+        setSummary(payload);
+        renderChunks(payload.chunks || []);
+        setStatus('检索完成', `report: ${payload.report_path || '未写入'} · query: ${payload.question}`);
+      } catch (err) {
+        els.errorBox.style.display = 'block';
+        els.errorBox.textContent = String(err && err.message ? err.message : err);
+        els.chunks.innerHTML = '<div class="empty">本次查询失败。</div>';
+        setStatus('检索失败', String(err && err.message ? err.message : err));
+      }
+    }
+
+    function renderLabelList(labels, title) {
+      if (!labels || !labels.length) {
+        els.labelList.innerHTML = '<div class="empty">没有可显示的标签。</div>';
+        return;
+      }
+      els.labelList.innerHTML = labels.map((label) => `
+        <button class="label-item" type="button" data-graph-label="${esc(label)}">
+          <span>${esc(label)}</span>
+          <small>load</small>
+        </button>
+      `).join('');
+      if (title) {
+        els.graphStatusDetail.textContent = title;
+      }
+    }
+
+    async function loadPopularLabels() {
+      const res = await fetch('/api/graph/labels/popular?limit=18');
+      if (!res.ok) throw new Error(`加载热门标签失败: ${res.status}`);
+      const labels = await res.json();
+      state.graphLabels = labels || [];
+      renderLabelList(state.graphLabels, `热门标签 ${state.graphLabels.length} 个`);
+    }
+
+    async function searchLabels(query) {
+      const q = query.trim();
+      if (!q) {
+        return loadPopularLabels();
+      }
+      const res = await fetch(`/api/graph/labels/search?q=${encodeURIComponent(q)}&limit=18`);
+      if (!res.ok) throw new Error(`搜索标签失败: ${res.status}`);
+      const labels = await res.json();
+      state.graphLabels = labels || [];
+      renderLabelList(state.graphLabels, `搜索结果 ${state.graphLabels.length} 个`);
+    }
+
+    function queueGraphRender() {
+      if (state.graphRenderQueued) return;
+      state.graphRenderQueued = true;
+      requestAnimationFrame(() => {
+        state.graphRenderQueued = false;
+        renderGraph();
+      });
+    }
+
+    function resizeGraphCanvas() {
+      const rect = els.graphCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.floor(rect.width * dpr);
+      const height = Math.floor(rect.height * dpr);
+      if (els.graphCanvas.width !== width || els.graphCanvas.height !== height) {
+        els.graphCanvas.width = width;
+        els.graphCanvas.height = height;
+      }
+      graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function hashColor(text) {
+      let hash = 0;
+      for (let i = 0; i < text.length; i += 1) {
+        hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+      }
+      const palette = ['#57c7ff', '#88f0c6', '#f8c55f', '#b89cff', '#ff8ea1', '#8ed0ff', '#5de3a8'];
+      return palette[hash % palette.length];
+    }
+
+    function layoutGraph(data) {
+      const rawNodes = data.nodes || [];
+      const rawEdges = data.edges || [];
+      const nodes = rawNodes.map((node, index) => ({
+        ...node,
+        x: Math.cos((index / Math.max(rawNodes.length, 1)) * Math.PI * 2) * 200,
+        y: Math.sin((index / Math.max(rawNodes.length, 1)) * Math.PI * 2) * 200,
+        vx: 0,
+        vy: 0,
+      }));
+      const indexById = new Map(nodes.map((node) => [node.id, node]));
+      const edges = rawEdges
+        .map((edge) => ({
+          ...edge,
+          sourceNode: indexById.get(edge.source),
+          targetNode: indexById.get(edge.target),
+        }))
+        .filter((edge) => edge.sourceNode && edge.targetNode);
+
+      if (!nodes.length) {
+        return { nodes, edges, indexById };
+      }
+
+      const iterations = Math.min(240, 80 + nodes.length * 2);
+      const repulsion = 1000;
+      const spring = 0.008;
+      const center = 0.003;
+      const damping = 0.84;
+
+      for (let step = 0; step < iterations; step += 1) {
+        for (let i = 0; i < nodes.length; i += 1) {
+          for (let j = i + 1; j < nodes.length; j += 1) {
+            const a = nodes[i];
+            const b = nodes[j];
+            let dx = a.x - b.x;
+            let dy = a.y - b.y;
+            let dist2 = dx * dx + dy * dy + 0.1;
+            const force = repulsion / dist2;
+            const dist = Math.sqrt(dist2);
+            dx /= dist;
+            dy /= dist;
+            a.vx += dx * force;
+            a.vy += dy * force;
+            b.vx -= dx * force;
+            b.vy -= dy * force;
+          }
+        }
+
+        for (const edge of edges) {
+          const a = edge.sourceNode;
+          const b = edge.targetNode;
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 0.1);
+          const target = 100 + Math.min(80, (a.degree + b.degree) * 2);
+          const force = (dist - target) * spring;
+          dx /= dist;
+          dy /= dist;
+          a.vx += dx * force;
+          a.vy += dy * force;
+          b.vx -= dx * force;
+          b.vy -= dy * force;
+        }
+
+        for (const node of nodes) {
+          node.vx += -node.x * center;
+          node.vy += -node.y * center;
+          node.vx *= damping;
+          node.vy *= damping;
+          node.x += node.vx;
+          node.y += node.vy;
+        }
+      }
+
+      const bounds = nodes.reduce((acc, node) => ({
+        minX: Math.min(acc.minX, node.x),
+        maxX: Math.max(acc.maxX, node.x),
+        minY: Math.min(acc.minY, node.y),
+        maxY: Math.max(acc.maxY, node.y),
+      }), {
+        minX: Infinity,
+        maxX: -Infinity,
+        minY: Infinity,
+        maxY: -Infinity,
+      });
+      const centerX = (bounds.minX + bounds.maxX) / 2 || 0;
+      const centerY = (bounds.minY + bounds.maxY) / 2 || 0;
+      nodes.forEach((node) => {
+        node.x -= centerX;
+        node.y -= centerY;
+      });
+      return { nodes, edges, indexById, bounds };
+    }
+
+    function fitGraphView() {
+      const layout = state.graphLayout;
+      if (!layout || !layout.nodes.length) {
+        state.graphView = { scale: 1, tx: 0, ty: 0 };
+        return;
+      }
+      const rect = els.graphCanvas.getBoundingClientRect();
+      const padding = 70;
+      const bounds = layout.nodes.reduce((acc, node) => ({
+        minX: Math.min(acc.minX, node.x - node.radius),
+        maxX: Math.max(acc.maxX, node.x + node.radius),
+        minY: Math.min(acc.minY, node.y - node.radius),
+        maxY: Math.max(acc.maxY, node.y + node.radius),
+      }), {
+        minX: Infinity,
+        maxX: -Infinity,
+        minY: Infinity,
+        maxY: -Infinity,
+      });
+      const graphWidth = Math.max(bounds.maxX - bounds.minX, 1);
+      const graphHeight = Math.max(bounds.maxY - bounds.minY, 1);
+      const scale = Math.min(
+        (rect.width - padding * 2) / graphWidth,
+        (rect.height - padding * 2) / graphHeight,
+        1.3
+      );
+      state.graphView = {
+        scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+        tx: 0,
+        ty: 0,
+      };
+    }
+
+    function nodeRadius(node) {
+      return 9 + Math.min(14, Math.sqrt(node.degree || 0) * 2.1);
+    }
+
+    function renderGraph() {
+      resizeGraphCanvas();
+      const width = els.graphCanvas.clientWidth;
+      const height = els.graphCanvas.clientHeight;
+      graphCtx.clearRect(0, 0, width, height);
+      graphCtx.fillStyle = '#07111b';
+      graphCtx.fillRect(0, 0, width, height);
+
+      const layout = state.graphLayout;
+      if (!layout || !layout.nodes.length) {
+        graphCtx.fillStyle = '#8ea0b8';
+        graphCtx.font = '14px sans-serif';
+        graphCtx.fillText('没有可显示的知识图谱。', 24, 34);
+        els.graphCounts.textContent = '0 nodes · 0 edges';
+        return;
+      }
+
+      const { scale, tx, ty } = state.graphView;
+      const offsetX = width / 2 + tx;
+      const offsetY = height / 2 + ty;
+      const worldToScreen = (x, y) => ({
+        x: offsetX + x * scale,
+        y: offsetY + y * scale,
+      });
+
+      graphCtx.save();
+
+      for (const edge of layout.edges) {
+        const a = worldToScreen(edge.sourceNode.x, edge.sourceNode.y);
+        const b = worldToScreen(edge.targetNode.x, edge.targetNode.y);
+        graphCtx.strokeStyle = 'rgba(142, 160, 184, 0.24)';
+        graphCtx.lineWidth = 1.2;
+        graphCtx.beginPath();
+        graphCtx.moveTo(a.x, a.y);
+        graphCtx.lineTo(b.x, b.y);
+        graphCtx.stroke();
+      }
+
+      layout.nodes.forEach((node) => {
+        const pos = worldToScreen(node.x, node.y);
+        const radius = node.radius;
+        graphCtx.beginPath();
+        graphCtx.fillStyle = hashColor(node.group || node.label || node.id);
+        graphCtx.arc(pos.x, pos.y, radius * scale, 0, Math.PI * 2);
+        graphCtx.fill();
+        if (state.graphSelection && state.graphSelection.type === 'node' && state.graphSelection.id === node.id) {
+          graphCtx.strokeStyle = '#ffffff';
+          graphCtx.lineWidth = 2;
+          graphCtx.stroke();
+        } else {
+          graphCtx.strokeStyle = 'rgba(0, 0, 0, 0.26)';
+          graphCtx.lineWidth = 1;
+          graphCtx.stroke();
+        }
+
+        if (scale >= 0.45) {
+          graphCtx.font = `${Math.max(11, Math.min(15, 11 + node.degree * 0.08))}px sans-serif`;
+          graphCtx.fillStyle = '#edf4ff';
+          graphCtx.textAlign = 'center';
+          graphCtx.textBaseline = 'top';
+          const label = node.label || node.id;
+          graphCtx.fillText(label.length > 18 ? `${label.slice(0, 18)}…` : label, pos.x, pos.y + radius * scale + 3);
+        }
+      });
+
+      graphCtx.restore();
+      els.graphCounts.textContent = `${layout.nodes.length} nodes · ${layout.edges.length} edges${state.graphResult?.summary?.is_truncated ? ' · truncated' : ''}`;
+      els.graphHint.textContent = `拖动画布缩放查看，点击节点查看属性。`;
+    }
+
+    function canvasPoint(event) {
+      const rect = els.graphCanvas.getBoundingClientRect();
+      return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+        rect,
+      };
+    }
+
+    function screenToWorld(x, y) {
+      const width = els.graphCanvas.clientWidth;
+      const height = els.graphCanvas.clientHeight;
+      const { scale, tx, ty } = state.graphView;
+      return {
+        x: (x - width / 2 - tx) / scale,
+        y: (y - height / 2 - ty) / scale,
+      };
+    }
+
+    function hitTestNode(worldX, worldY) {
+      const layout = state.graphLayout;
+      if (!layout) return null;
+      let best = null;
+      let bestDist = Infinity;
+      for (const node of layout.nodes) {
+        const dx = worldX - node.x;
+        const dy = worldY - node.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const limit = node.radius + 4;
+        if (dist <= limit && dist < bestDist) {
+          best = node;
+          bestDist = dist;
+        }
+      }
+      return best;
+    }
+
+    function distancePointToSegment(px, py, ax, ay, bx, by) {
+      const abx = bx - ax;
+      const aby = by - ay;
+      const apx = px - ax;
+      const apy = py - ay;
+      const abLen2 = abx * abx + aby * aby || 1;
+      let t = (apx * abx + apy * aby) / abLen2;
+      t = Math.max(0, Math.min(1, t));
+      const cx = ax + abx * t;
+      const cy = ay + aby * t;
+      const dx = px - cx;
+      const dy = py - cy;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function hitTestEdge(worldX, worldY) {
+      const layout = state.graphLayout;
+      if (!layout) return null;
+      let best = null;
+      let bestDist = Infinity;
+      for (const edge of layout.edges) {
+        const dist = distancePointToSegment(
+          worldX,
+          worldY,
+          edge.sourceNode.x,
+          edge.sourceNode.y,
+          edge.targetNode.x,
+          edge.targetNode.y
+        );
+        if (dist < 10 && dist < bestDist) {
+          best = edge;
+          bestDist = dist;
+        }
+      }
+      return best;
+    }
+
+    function renderGraphProperties(selection) {
+      if (!selection) {
+        els.graphProperties.innerHTML = '<div class="empty">点击图中的节点或边查看属性。</div>';
+        return;
+      }
+
+      if (selection.type === 'node') {
+        const node = selection.item;
+        const properties = node.properties || {};
+        const keys = Object.keys(properties);
+        const neighborEdges = (state.graphLayout?.edges || []).filter(
+          (edge) => edge.source === node.id || edge.target === node.id
+        );
+        els.graphProperties.innerHTML = `
+          <div class="status">
+            <div><strong>Node</strong> ${esc(node.label || node.id)}</div>
+            <div>${esc(node.group || 'entity')} · degree ${esc(node.degree ?? 0)}</div>
+            <div class="button-row">
+              <button class="btn btn-primary" type="button" data-graph-action="load-node" data-node-id="${esc(node.id)}">以此节点加载</button>
+              <button class="btn btn-ghost" type="button" data-graph-action="clear-selection">清除选择</button>
+            </div>
+          </div>
+          ${keys.length ? keys.slice(0, 10).map((key) => `
+            <div class="property-row">
+              <div class="name">${esc(key)}</div>
+              <div class="value">${esc(formatValue(properties[key]))}</div>
+            </div>
+          `).join('') : '<div class="empty">该节点没有额外属性。</div>'}
+          <div class="section-title" style="margin-top:8px;">Related <span>${neighborEdges.length} edges</span></div>
+          ${neighborEdges.slice(0, 10).map((edge) => `
+            <div class="property-row">
+              <div class="name">${esc(edge.source === node.id ? edge.target : edge.source)}</div>
+              <div class="value">${esc(formatValue(edge.properties && (edge.properties.keywords || edge.properties.description || edge.properties)))}</div>
+            </div>
+          `).join('')}
+        `;
+        return;
+      }
+
+      const edge = selection.item;
+      els.graphProperties.innerHTML = `
+        <div class="status">
+          <div><strong>Edge</strong> ${esc(edge.source)} → ${esc(edge.target)}</div>
+          <div>${esc(edge.type || 'DIRECTED')}</div>
+          <div class="button-row">
+            <button class="btn btn-ghost" type="button" data-graph-action="clear-selection">清除选择</button>
+          </div>
+        </div>
+        ${Object.keys(edge.properties || {}).length ? Object.entries(edge.properties || {}).slice(0, 12).map(([key, value]) => `
+          <div class="property-row">
+            <div class="name">${esc(key)}</div>
+            <div class="value">${esc(formatValue(value))}</div>
+          </div>
+        `).join('') : '<div class="empty">该边没有额外属性。</div>'}
+      `;
+    }
+
+    function selectNode(node) {
+      state.graphSelection = { type: 'node', id: node.id, item: node };
+      renderGraphProperties(state.graphSelection);
+      queueGraphRender();
+    }
+
+    function selectEdge(edge) {
+      state.graphSelection = { type: 'edge', id: edge.id, item: edge };
+      renderGraphProperties(state.graphSelection);
+      queueGraphRender();
+    }
+
+    function clearSelection() {
+      state.graphSelection = null;
+      renderGraphProperties(null);
+      queueGraphRender();
+    }
+
+    function setGraphSelectionByNodeId(nodeId) {
+      const node = state.graphLayout?.indexById.get(nodeId);
+      if (!node) return;
+      selectNode(node);
+      els.graphLabel.value = node.id;
+    }
+
+    function applyGraphLayout(payload) {
+      state.graphResult = payload;
+      state.graphLayout = layoutGraph(payload);
+      state.graphLayout.nodes.forEach((node) => {
+        node.radius = nodeRadius(node);
+      });
+      fitGraphView();
+      els.graphStatus.textContent = '已加载';
+      els.graphStatusDetail.textContent = `label: ${payload.label || '*'} · ${payload.summary?.nodes || 0} nodes`;
+      const preserved = state.graphSelection?.type === 'node'
+        ? state.graphLayout.indexById.get(state.graphSelection.id)
+        : null;
+      if (preserved) {
+        selectNode(preserved);
+      } else if (state.graphLayout.nodes.length) {
+        selectNode(state.graphLayout.nodes[0]);
+      } else {
+        clearSelection();
+        renderGraphProperties(null);
+      }
+      renderGraph();
+    }
+
+    async function loadGraph() {
+      const label = els.graphLabel.value.trim() || '*';
+      const depth = Number(els.graphDepth.value || 2);
+      const maxNodes = Number(els.graphMaxNodes.value || 120);
+      els.graphStatus.textContent = '加载中';
+      els.graphStatusDetail.textContent = `label: ${label} · depth: ${depth} · nodes: ${maxNodes}`;
+      els.labelList.innerHTML = '<div class="empty">加载中...</div>';
+
+      try {
+        const res = await fetch(`/api/graph?label=${encodeURIComponent(label)}&max_depth=${depth}&max_nodes=${maxNodes}`);
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload.error || `加载图谱失败: ${res.status}`);
+        }
+        applyGraphLayout(payload);
+      } catch (err) {
+        els.graphStatus.textContent = '加载失败';
+        els.graphStatusDetail.textContent = String(err && err.message ? err.message : err);
+        els.labelList.innerHTML = '<div class="empty">图谱加载失败。</div>';
+        els.graphProperties.innerHTML = `<div class="error">${esc(String(err && err.message ? err.message : err))}</div>`;
+      }
+    }
+
+    function zoomGraph(factor, centerX, centerY) {
+      const rect = els.graphCanvas.getBoundingClientRect();
+      const cx = centerX ?? rect.width / 2;
+      const cy = centerY ?? rect.height / 2;
+      const oldScale = state.graphView.scale || 1;
+      const newScale = Math.max(0.15, Math.min(8, oldScale * factor));
+      const world = screenToWorld(cx, cy);
+      state.graphView.scale = newScale;
+      state.graphView.tx = cx - rect.width / 2 - world.x * newScale;
+      state.graphView.ty = cy - rect.height / 2 - world.y * newScale;
+      queueGraphRender();
+    }
+
+    function resetGraphView() {
+      fitGraphView();
+      clearSelection();
+      queueGraphRender();
+    }
+
+    els.searchBtn.addEventListener('click', runQuery);
+    els.clearBtn.addEventListener('click', () => {
+      els.question.value = '';
+      els.priorityText.value = '';
+      els.errorBox.style.display = 'none';
+      els.answerBox.style.display = 'none';
+      els.metadataBox.style.display = 'none';
+      els.chunks.innerHTML = '<div class="empty">输入问题后发起检索。</div>';
+    });
+    els.samples.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-q]');
+      if (!btn) return;
+      els.question.value = btn.dataset.q || '';
+      els.question.focus();
+    });
+    els.tabs.forEach((tab) => {
+      tab.addEventListener('click', () => switchView(tab.dataset.view || 'query'));
+    });
+    els.loadGraphBtn.addEventListener('click', loadGraph);
+    els.resetGraphBtn.addEventListener('click', resetGraphView);
+    els.popularLabelsBtn.addEventListener('click', () => loadPopularLabels().catch(handleGraphError));
+    els.searchLabelsBtn.addEventListener('click', () => searchLabels(els.graphSearch.value).catch(handleGraphError));
+    els.graphSearch.addEventListener('input', () => {
+      window.clearTimeout(state.labelSearchTimer);
+      state.labelSearchTimer = window.setTimeout(() => {
+        searchLabels(els.graphSearch.value).catch(handleGraphError);
+      }, 220);
+    });
+    els.labelList.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-graph-label]');
+      if (!btn) return;
+      els.graphLabel.value = btn.dataset.graphLabel || '*';
+      switchView('graph');
+      loadGraph().catch(handleGraphError);
+    });
+    els.graphProperties.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-graph-action]');
+      if (!btn) return;
+      const action = btn.dataset.graphAction;
+      if (action === 'clear-selection') {
+        clearSelection();
+      } else if (action === 'load-node') {
+        const nodeId = btn.dataset.nodeId || '';
+        setGraphSelectionByNodeId(nodeId);
+        loadGraph().catch(handleGraphError);
+      }
+    });
+    els.zoomInBtn.addEventListener('click', () => zoomGraph(1.15));
+    els.zoomOutBtn.addEventListener('click', () => zoomGraph(0.87));
+
+    let activePointer = null;
+    els.graphCanvas.addEventListener('mousedown', (event) => {
+      if (event.button !== 0) return;
+      const { x, y } = canvasPoint(event);
+      const world = screenToWorld(x, y);
+      const node = hitTestNode(world.x, world.y);
+      const edge = node ? null : hitTestEdge(world.x, world.y);
+      if (node) {
+        selectNode(node);
+        return;
+      }
+      if (edge) {
+        selectEdge(edge);
+        return;
+      }
+      activePointer = {
+        startX: x,
+        startY: y,
+        tx: state.graphView.tx,
+        ty: state.graphView.ty,
+        moved: false,
+      };
+      els.graphCanvas.classList.add('dragging');
+    });
+    window.addEventListener('mousemove', (event) => {
+      if (!activePointer) return;
+      const { x, y } = canvasPoint(event);
+      const dx = x - activePointer.startX;
+      const dy = y - activePointer.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 2) {
+        activePointer.moved = true;
+      }
+      state.graphView.tx = activePointer.tx + dx;
+      state.graphView.ty = activePointer.ty + dy;
+      queueGraphRender();
+    });
+    window.addEventListener('mouseup', (event) => {
+      if (!activePointer) return;
+      els.graphCanvas.classList.remove('dragging');
+      const { x, y } = canvasPoint(event);
+      if (!activePointer.moved) {
+        const world = screenToWorld(x, y);
+        const node = hitTestNode(world.x, world.y);
+        if (node) {
+          selectNode(node);
+        } else {
+          clearSelection();
+        }
+      }
+      activePointer = null;
+    });
+    els.graphCanvas.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      const factor = event.deltaY < 0 ? 1.1 : 0.9;
+      const rect = els.graphCanvas.getBoundingClientRect();
+      zoomGraph(factor, event.clientX - rect.left, event.clientY - rect.top);
+    }, { passive: false });
+
+    function handleGraphError(err) {
+      els.graphStatus.textContent = '失败';
+      els.graphStatusDetail.textContent = String(err && err.message ? err.message : err);
+      els.graphProperties.innerHTML = `<div class="error">${esc(String(err && err.message ? err.message : err))}</div>`;
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        if (state.activeView === 'query') {
+          runQuery();
+        } else {
+          loadGraph().catch(handleGraphError);
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      queueGraphRender();
+    });
+
+    async function initialize() {
+      try {
+        await loadConfig();
+        await loadPopularLabels();
+        els.chunks.innerHTML = '<div class="empty">输入问题后发起检索。</div>';
+        renderGraphProperties(null);
+        if (!state.graphLayout) {
+          els.graphProperties.innerHTML = '<div class="empty">点击图中的节点或边查看属性。</div>';
+        }
+      } catch (err) {
+        els.errorBox.style.display = 'block';
+        els.errorBox.textContent = String(err && err.message ? err.message : err);
+        els.chunks.innerHTML = '<div class="empty">配置加载失败。</div>';
+        els.statusDetail.textContent = '配置加载失败';
+      }
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
